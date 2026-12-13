@@ -275,6 +275,31 @@ test.describe('Post2PDF End-to-End User Flows', () => {
     expect(capturedSubmittedUrl).toBe('https://lnkd.in/p/dAPHVygP');
   });
 
+  test('explains non-JSON API responses instead of showing a generic network error', async ({ page }) => {
+    let attempt = 0;
+    await page.route('**/api/extract', async (route) => {
+      attempt += 1;
+      if (attempt === 1) {
+        // A hosting gateway timeout page
+        await route.fulfill({ status: 504, contentType: 'text/html', body: '<html><body>504 Gateway Time-out</body></html>' });
+      } else {
+        // A static host that answers every path with the web app
+        await route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><body>app shell</body></html>' });
+      }
+    });
+
+    await page.goto('/');
+    await page
+      .getByLabel('LinkedIn post URL')
+      .fill('https://www.linkedin.com/posts/elena-rostova_notes-activity-7248192041182000123');
+
+    await page.getByRole('button', { name: 'Convert to PDF' }).click();
+    await expect(page.getByRole('alert')).toContainText('The server did not answer in time (HTTP 504)');
+
+    await page.getByRole('button', { name: 'Convert to PDF' }).click();
+    await expect(page.getByRole('alert')).toContainText('unexpected response (HTTP 200)');
+  });
+
   test('shows loading animations while extracting a post and generating the PDF', async ({ page }) => {
     const jobId = '44444444-4444-4444-8444-444444444444';
     const pdfId = '55555555-5555-4555-8555-555555555555';
