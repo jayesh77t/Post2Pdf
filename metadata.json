@@ -1,0 +1,8 @@
+{
+  "name": "Post2PDF",
+  "description": "Convert publicly accessible LinkedIn posts into downloadable archival PDFs. Save post text, author details, and multiple images in one document.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
