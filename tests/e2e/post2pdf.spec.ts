@@ -274,4 +274,81 @@ test.describe('Post2PDF End-to-End User Flows', () => {
     await expect(page.getByText('Resolved from lnkd.in share link cleanly.')).toBeVisible();
     expect(capturedSubmittedUrl).toBe('https://lnkd.in/p/dAPHVygP');
   });
+
+  test('shows loading animations while extracting a post and generating the PDF', async ({ page }) => {
+    const jobId = '44444444-4444-4444-8444-444444444444';
+    const pdfId = '55555555-5555-4555-8555-555555555555';
+    const postUrl = 'https://www.linkedin.com/posts/elena-rostova_notes-activity-7248192041182000123';
+    const pdfBytes = await createMinimalValidPdfBytes();
+    const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    await page.route('**/api/extract', async (route) => {
+      await delay(800);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          jobId,
+          jobToken: 'e2e-loading-token',
+          expiresAt: new Date(Date.now() + 600_000).toISOString(),
+          status: 'extracted',
+          post: {
+            originalUrl: postUrl,
+            normalizedUrl: postUrl,
+            postIdentifier: 'urn:li:activity:7248192041182000123',
+            sourceMethod: 'public_html',
+            author: { name: 'Elena Rostova', headline: null, profileUrl: null },
+            publishedAt: null,
+            text: 'Loading animation verification post.',
+            images: [],
+            totalDiscoveredImages: 0,
+            failedImageCount: 0,
+            warnings: [],
+            extractedAt: new Date().toISOString(),
+          },
+        }),
+      });
+    });
+
+    await page.route('**/api/generate-pdf', async (route) => {
+      await delay(800);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          jobId,
+          pdfId,
+          filename: 'Post2PDF_LinkedIn_2026-11-11.pdf',
+          pageCount: 2,
+          sizeBytes: pdfBytes.length,
+          previewUrl: `/api/pdf/${pdfId}`,
+          downloadUrl: `/api/pdf/${pdfId}?download=1`,
+          generatedAt: new Date().toISOString(),
+        }),
+      });
+    });
+
+    await page.route('**/api/pdf/*', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/pdf', body: Buffer.from(pdfBytes) })
+    );
+    await page.route('**/api/cleanup/*', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ deleted: true }) })
+    );
+
+    await page.goto('/');
+    await page.getByLabel('LinkedIn post URL').fill(postUrl);
+    await page.getByRole('button', { name: 'Convert to PDF' }).click();
+
+    // Extraction: the animated progress panel is visible until the API answers
+    const extractionPanel = page.getByRole('status').filter({ hasText: 'Processing public post' });
+    await expect(extractionPanel.getByTestId('loading-bar')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Inspect post content/i })).toBeVisible();
+    await expect(extractionPanel).toHaveCount(0);
+
+    // PDF generation: the settings panel shows the loading bar until the PDF is ready
+    await page.getByRole('button', { name: 'Generate PDF' }).click();
+    await expect(page.getByText('Assembling your PDF')).toBeVisible();
+    await expect(page.getByTestId('loading-bar')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+  });
 });

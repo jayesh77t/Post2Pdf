@@ -10,6 +10,7 @@ import {
   type PdfSettings,
 } from '../../types/pdf.ts';
 import { Button } from '../ui/button.tsx';
+import { LoadingBar } from '../ui/loading-bar.tsx';
 
 const IMAGES_PER_PAGE_OPTIONS: Array<{ value: ImagesPerPageOption; label: string; hint: string }> = [
   { value: 1, label: '1 image per page', hint: 'Full edge-to-edge clarity per sheet' },
@@ -220,6 +221,15 @@ export function PdfSettingsPanel() {
             </>
           )}
         </Button>
+
+        {isGenerating ? (
+          <div className="-mt-2 space-y-2">
+            <LoadingBar />
+            <p className="text-xs leading-relaxed text-zinc-500">
+              Assembling your PDF. Large carousels can take several seconds.
+            </p>
+          </div>
+        ) : null}
       </form>
     </aside>
   );

@@ -46,7 +46,7 @@
    ```bash
    npm run dev
    ```
-   Open [http://localhost:3000](http://localhost:3000). The server listens on all network interfaces (`0.0.0.0`) by default. Use `npm run dev -- --host 127.0.0.1` to keep it local and `--port <number>` to change the port.
+   Open [http://localhost:3000](http://localhost:3000). The server listens on all network interfaces (`0.0.0.0`) by default. To keep it local or change the port, run it directly, because `npm run dev -- --flag` does not forward flags in PowerShell: `npx tsx server.ts --host 127.0.0.1 --port 3100`. The port can also come from the `PORT` environment variable. For a production server use `node server.ts --host 127.0.0.1 --port 3100`.
 
 ---
 
